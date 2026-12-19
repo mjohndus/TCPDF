@@ -11,7 +11,7 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 | Family | Total | Delegated | Adapter | Shim | Noop | Blocked | Stub |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Bootstrap/Lifecycle/Output | 34 | 11 | 8 | 12 | 3 | 0 | 0 |
-| Document/Page state | 60 | 0 | 20 | 40 | 0 | 0 | 0 |
+| Document/Page state | 60 | 0 | 21 | 39 | 0 | 0 | 0 |
 | Header/Footer | 19 | 0 | 0 | 17 | 2 | 0 | 0 |
 | Text/Font/metrics | 45 | 5 | 21 | 19 | 0 | 0 | 0 |
 | HTML/CSS | 18 | 3 | 3 | 9 | 3 | 0 | 0 |
@@ -20,7 +20,7 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 | Signatures/Security | 6 | 0 | 6 | 0 | 0 | 0 | 0 |
 | Barcodes | 4 | 0 | 2 | 2 | 0 | 0 | 0 |
 | Columns/TOC/Templates/Regions | 17 | 0 | 9 | 6 | 0 | 2 | 0 |
-| **Total** | **294** | **26** | **142** | **114** | **9** | **3** | **0** |
+| **Total** | **294** | **26** | **143** | **113** | **9** | **3** | **0** |
 
 ## Bootstrap/Lifecycle/Output
 
@@ -109,7 +109,7 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 | deletePage | `Page::delete` | adapter |  |
 | copyPage | `-` | adapter | clones format/margins/content into a new page |
 | startPageGroup | `Page group` | shim | group applies from the next added page |
-| setStartingPageNumber | `-` | shim |  |
+| setStartingPageNumber | `Page::setLabel` | adapter | offsets printed numbers, page total and TOC numbers; above 1 also labels the first page for viewers |
 | getAliasRightShift | `-` | shim | legacy alias machinery |
 | getAliasNbPages | `-` | shim | returns real total during deferred decoration; placeholder otherwise (body substitution pending) |
 | getAliasNumPage | `-` | shim | returns real number during deferred decoration; placeholder otherwise |
@@ -204,8 +204,8 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 
 | TCPDF method | tc-lib target | Status | Notes |
 |---|---|---|---|
-| writeHTML | `HTML::addHTMLCell` | adapter | markup pre-processing: malformed hex colors repaired, relative resource paths resolved, styled inline parents with nested children flattened (engine paints inline backgrounds only at depth 1) |
-| writeHTMLCell | `HTML::addHTMLCell` | adapter | ln=0 returns to the starting page (legacy column flows); `<tcpdf>` tags run by the engine when K_TCPDF_CALLS_IN_HTML is set: barcodes laid out as boxes, other methods run at the tag position |
+| writeHTML | `HTML::addHTMLCell` | adapter | markup pre-processing: malformed hex colors repaired, relative resource paths resolved, styled inline parents with nested children flattened (engine paints inline backgrounds only at depth 1); ln=false leaves the cursor after the last text and the next writeHTML() continues that line |
+| writeHTMLCell | `HTML::addHTMLCell` | adapter | cursor below the rendered flow (engine end); ln=0 returns to the starting page (legacy column flows); `<tcpdf>` tags run by the engine when K_TCPDF_CALLS_IN_HTML is set: barcodes laid out as boxes, other methods run at the tag position |
 | fixHTMLCode | `HTML::tidyHTML` | delegated |  |
 | addHtmlLink | `-` | shim | rendered via Write() with link color/style state |
 | unhtmlentities | `-` | shim | html_entity_decode |
@@ -291,9 +291,9 @@ Statuses: `stub` (not implemented), `delegated`, `adapter`, `shim`,
 | Gradient | `Graph gradients` | adapter |  |
 | PieSector | `Graph\Draw::getPieSector` | adapter | legacy cw/origin angle convention translated |
 | PieSectorXY | `Graph\Draw::getPieSector` | shim | elliptical sector approximated by scaling a circular sector |
-| Image | `Image\Import::add + Graph` | adapter | placement, @-string data, dpi/imgscale sizing, fitbox, palign, masks via engine |
+| Image | `Image\Import::add + Graph` | adapter | placement, @-string data, dpi/imgscale sizing, fitbox, palign, fitonpage, automatic break for explicit and implicit Y, masks via engine |
 | ImageEps | `-` | blocked | unsupported (breaking change): no PostScript interpreter in the engine — convert EPS/AI artwork to SVG and use ImageSVG(); SVG/raster inputs are dispatched to ImageSVG()/Image() |
-| ImageSVG | `SVG::addSVG` | adapter |  |
+| ImageSVG | `SVG::addSVG` | adapter | palign, align, border, fitonpage, automatic break |
 | setImageScale | `-` | shim | state |
 | getImageScale | `-` | shim |  |
 | setJPEGQuality | `Image quality arg` | shim |  |

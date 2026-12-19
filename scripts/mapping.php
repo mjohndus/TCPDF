@@ -192,7 +192,12 @@ const TCPDF_METHOD_MAP = [
     'deletePage' => ['pagestate', 'Page::delete', 'adapter', ''],
     'copyPage' => ['pagestate', '-', 'adapter', 'clones format/margins/content into a new page'],
     'startPageGroup' => ['pagestate', 'Page group', 'shim', 'group applies from the next added page'],
-    'setStartingPageNumber' => ['pagestate', '-', 'shim', ''],
+    'setStartingPageNumber' => [
+        'pagestate',
+        'Page::setLabel',
+        'adapter',
+        'offsets printed numbers, page total and TOC numbers; above 1 also labels the first page for viewers',
+    ],
     'getAliasRightShift' => ['pagestate', '-', 'shim', 'legacy alias machinery'],
     'getAliasNbPages' => [
         'pagestate',
@@ -352,13 +357,13 @@ const TCPDF_METHOD_MAP = [
         'html',
         'HTML::addHTMLCell',
         'adapter',
-        'markup pre-processing: malformed hex colors repaired, relative resource paths resolved, styled inline parents with nested children flattened (engine paints inline backgrounds only at depth 1)',
+        'markup pre-processing: malformed hex colors repaired, relative resource paths resolved, styled inline parents with nested children flattened (engine paints inline backgrounds only at depth 1); ln=false leaves the cursor after the last text and the next writeHTML() continues that line',
     ],
     'writeHTMLCell' => [
         'html',
         'HTML::addHTMLCell',
         'adapter',
-        'ln=0 returns to the starting page (legacy column flows); `<tcpdf>` tags run by the engine when K_TCPDF_CALLS_IN_HTML is set: barcodes laid out as boxes, other methods run at the tag position',
+        'cursor below the rendered flow (engine end); ln=0 returns to the starting page (legacy column flows); `<tcpdf>` tags run by the engine when K_TCPDF_CALLS_IN_HTML is set: barcodes laid out as boxes, other methods run at the tag position',
     ],
     'fixHTMLCode' => ['html', 'HTML::tidyHTML', 'delegated', ''],
     'addHtmlLink' => ['html', '-', 'shim', 'rendered via Write() with link color/style state'],
@@ -491,7 +496,7 @@ const TCPDF_METHOD_MAP = [
         'graphics',
         'Image\Import::add + Graph',
         'adapter',
-        'placement, @-string data, dpi/imgscale sizing, fitbox, palign, masks via engine',
+        'placement, @-string data, dpi/imgscale sizing, fitbox, palign, fitonpage, automatic break for explicit and implicit Y, masks via engine',
     ],
     'ImageEps' => [
         'graphics',
@@ -499,7 +504,7 @@ const TCPDF_METHOD_MAP = [
         'blocked',
         'unsupported (breaking change): no PostScript interpreter in the engine — convert EPS/AI artwork to SVG and use ImageSVG(); SVG/raster inputs are dispatched to ImageSVG()/Image()',
     ],
-    'ImageSVG' => ['graphics', 'SVG::addSVG', 'adapter', ''],
+    'ImageSVG' => ['graphics', 'SVG::addSVG', 'adapter', 'palign, align, border, fitonpage, automatic break'],
     'setImageScale' => ['graphics', '-', 'shim', 'state'],
     'getImageScale' => ['graphics', '-', 'shim', ''],
     'setJPEGQuality' => ['graphics', 'Image quality arg', 'shim', ''],
@@ -668,7 +673,7 @@ foreach ($familymap as $key => $title) {
     $rows = $byfamily[$key] ?? [];
     $count = ['delegated' => 0, 'adapter' => 0, 'shim' => 0, 'intentional-noop' => 0, 'blocked' => 0, 'stub' => 0];
     foreach ($rows as $row) {
-        $count[$row[2]] = ($count[$row[2]] ?? 0) + 1;
+        ++$count[$row[2]];
     }
 
     $out[] =
@@ -691,7 +696,7 @@ foreach ($familymap as $key => $title) {
         . ' |';
     $totals['total'] += count($rows);
     foreach ($count as $status => $num) {
-        $totals[$status] = ($totals[$status] ?? 0) + $num;
+        $totals[$status] += $num;
     }
 }
 
